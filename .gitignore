@@ -1,0 +1,17 @@
+# Environment
+.env
+.venv
+
+# Directories
+trash/
+env/
+__pycache__/
+reports/
+petrodiesel/
+proenergetics/
+sinergia/
+storage/
+
+# Files
+__init__.py
+test.py
