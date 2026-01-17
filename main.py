@@ -1,4 +1,5 @@
 import pandas, re, json, math
+import streamlit as st
 from typing import Dict, Any, Optional, Union, List
 from pandas import DataFrame
 
@@ -112,12 +113,13 @@ class Datos():
         
 
 
-    def set_dataframe(self):
+    def set_dataframe(self, dataframe: DataFrame):
         """Establece el df con el que se va a trabajar durante
             la ejecucion del programa.
         """
         try:
             self.DATAFRAME = pandas.read_excel("storage/data/CreV.4.xlsx",sheet_name=0)
+            self.DATAFRAME = dataframe
             if self.DATAFRAME.empty:
                 raise ValueError("El DataFrame está vacío")
 
@@ -193,11 +195,11 @@ class Datos():
         }
 
 
-    def crear_json(self):
+    def crear_json(self, dataframe: DataFrame):
         "Conjunto de funciones que crean el json inicial."
 
         try:
-            self.set_dataframe()
+            self.set_dataframe(dataframe)
             print("[INFO] - DataFrame establecido.")
             self.set_fechas_unicas()
             print(f"[INFO] - Se obtubieron las fechas del documento.")
@@ -342,16 +344,19 @@ class Datos():
             print("Guardado.")
         
 
-def main():
+def main(dataframe: DataFrame):
+    
     datos = Datos()
     datos.crear_json()
     datos.json_salida()
     datos.save_json()
     
+    return datos.JSON_INICIAL
+
 if __name__ == '__main__':
-    main()
+    st.title("Conversor CSV a XML")
+    archivo = st.file_uploader("Sube tu Excel")
+    if archivo:
+        json_download = main(archivo)
 
-
-
-
-
+    st.download_button("Descargar JSON", json_download)
