@@ -13,7 +13,7 @@ class Datos():
         self.JSON_INICIAL: Optional[Dict[str, Any]] = None # <- AQUI ESTA TODA LA INFORMACION DEL JSON.
 
         # DATOS
-        """Son datos de un solo uso. Se consiguen una vez y no cambian."""
+        psi =  """Son datos de un solo uso. Se consiguen una vez y no cambian."""
 
         self.FECHAS_UNICAS = None
         self.CONJUNTOS_PRODUCTOS = None
@@ -23,7 +23,7 @@ class Datos():
         self.TIPO_REPORTE = 1
 
         # DATOS POR FILA 
-        """Producto de la funcion 'set_datos_fila()'.
+        psi = """Producto de la funcion 'set_datos_fila()'.
             Representan los valores por separado de una fila del df.
             se utilizan para evaluar condiciones en tiempo de ejecucion
             dentro de un 'for' al df.
@@ -51,7 +51,7 @@ class Datos():
         self.NUMERO_PERMISO_CRE_PROVEEDOR = None
 
         # NOMBRES ATRIBUTOS.
-        """Nombres agrupados para los atributos del json resultante."""
+        psi = """Nombres agrupados para los atributos del json resultante."""
 
         self.ATRIB_PERMISO = "Permiso"
         self.ATRIB_FECHA = "Fecha"
@@ -92,7 +92,7 @@ class Datos():
         self.ATRIB_NUMERO_PERMISO_CRE_PROVEEDOR = "NumeroPermisoCREProveedor"
 
         # HEAD
-        """Nombres que deben tener las columnas del excel leido."""
+        psi =  """Nombres que deben tener las columnas del excel leido."""
 
         self.HEAD_DIA_A_REPORTAR = "Diaareportar"
         self.HEAD_TIPO_MOVIMIENTO = "TipoMov"
@@ -109,19 +109,29 @@ class Datos():
         self.HEAD_PRECIO_COMPRA = "PrecioCompra"
         self.HEAD_VOLUMEN_COMPRADO = "VolumenComprado"
         self.HEAD_NUMERO_PERMISO_CRE_PROVEEDOR = "NumeroPermisoCREProveedor"
+        self.HEAD_TIPO_DESCUENTO_ID = "TipoDescuentoId"
+
+        self.lista_de_nombres_columnas = [
+            self.HEAD_DIA_A_REPORTAR, self.HEAD_TIPO_MOVIMIENTO, self.HEAD_COSTO_FLETE,
+            self.HEAD_NUMERO_PERMISO_CRE_CLIENTE, self.HEAD_PRECIO_VENTA, self.HEAD_VOLUMEN_VENDIDO,
+            self.HEAD_ENTIDAD, self.HEAD_MUNICIPIO, self.HEAD_PRODUCTO, self.HEAD_SUBPRODUCTO, 
+            self.HEAD_PRECIO_DESCUENTO_INCLUIDO, self.HEAD_PERMISO_TRANSPORTISTA, self.HEAD_PRECIO_COMPRA,
+            self.HEAD_VOLUMEN_COMPRADO, self.HEAD_NUMERO_PERMISO_CRE_PROVEEDOR, self.HEAD_TIPO_DESCUENTO_ID
+        ]
 
         
 
 
-    def set_dataframe(self, dataframe: DataFrame):
+    def set_dataframe(self, archivo: DataFrame):
         """Establece el df con el que se va a trabajar durante
             la ejecucion del programa.
         """
         try:
-            self.DATAFRAME = pandas.read_excel("storage/data/CreV.4.xlsx",sheet_name=0)
-            self.DATAFRAME = dataframe
+            self.DATAFRAME = pandas.read_excel(archivo, sheet_name=0)
             if self.DATAFRAME.empty:
                 raise ValueError("El DataFrame está vacío")
+            
+            self.validar_columnas()
 
         except Exception as e:
             print(
@@ -149,6 +159,23 @@ class Datos():
         valor = len(fechas)
         if valor > 7:
             raise IndexError(f"El documento contiene {valor - 7} fecha mas de los que deberia. \nFechas encontradas: {fechas}")
+        
+        
+    def validar_columnas(self):
+        columnas = self.DATAFRAME.columns
+        no_encontrados = []
+
+        for encabezado in self.lista_de_nombres_columnas:
+            if encabezado not in columnas:
+                no_encontrados.append(encabezado)
+
+        if len(no_encontrados) > 0:
+            raise RuntimeError(
+                "El excel no contiene las siguientes columnas requeridas, revise los nombres de las columnas en su archivo.",
+                f"{no_encontrados}"
+                )
+                
+        
 
     def set_fechainicio_fechafin(self):
         "Obtiene la fecha de inicio y la fecha de fin."
@@ -210,12 +237,14 @@ class Datos():
             self.set_conjuntos_productos()
             print(f"[INFO] - Se obtubieron los productos.")
             self.json_inicial()
-            print(f"[INFO] - .")
+            print(f"[INFO] - JSON Inicial creado.")
         except Exception as e:
             print(
-                "[ERROR] - Ocurrio el siguiente error al establecer\n",
-                f"el JSON INICIAL\nDETALLES:\n{e}"
+                "[ERROR] - Ocurrio el siguiente error al crear el Json Inicial.",
+                "DETALLES:",
+                f"{e}"
             )
+            raise
 
     def set_datos_fila(self, fila: DataFrame):
         self.COSTO_FLETE = None if pandas.isna(fila[self.HEAD_COSTO_FLETE]) else math.floor(fila[self.HEAD_COSTO_FLETE]*100)/100
@@ -230,7 +259,7 @@ class Datos():
         self.VOLUMEN_COMPRADO = None if pandas.isna(fila[self.HEAD_VOLUMEN_COMPRADO]) else math.floor(fila[self.HEAD_VOLUMEN_COMPRADO]*100)/100
         self.NUMERO_PERMISO_CRE_PROVEEDOR = None if pandas.isna(fila[self.HEAD_NUMERO_PERMISO_CRE_PROVEEDOR]) else str(fila[self.HEAD_NUMERO_PERMISO_CRE_PROVEEDOR])
 
-    def lista_ventas_permisionario(self, dataframe: DataFrame) -> List:
+    def lista_ventas_permisionario(self, dataframe: DataFrame) -> Optional[List[Dict[str, Any]]]:
         lista_diccionarios = []
         for i, fila in dataframe.iterrows():
             self.set_datos_fila(fila)
@@ -305,9 +334,7 @@ class Datos():
     def json_salida(self):
         lista_fechas = self.JSON_INICIAL[self.ATRIB_PERMISO][self.ATRIB_FECHA]
         for fecha in self.FECHAS_UNICAS:
-            print("La fecha actual es: ", fecha)
             for conjunto in self.CONJUNTOS_PRODUCTOS:
-                print("El conjunto es: ", conjunto)
                 df = self.filtrar_dataframe(fecha, conjunto[0], conjunto[1])
                 if not df.empty:
                     #print(pandas.DataFrame(df).to_string())
@@ -345,18 +372,38 @@ class Datos():
         
 
 def main(dataframe: DataFrame):
-    
+
     datos = Datos()
-    datos.crear_json()
+    datos.crear_json(dataframe)
     datos.json_salida()
     datos.save_json()
-    
+    if datos.JSON_INICIAL is None:
+        raise RuntimeError("No se pudo generar el JSON")
     return datos.JSON_INICIAL
 
-if __name__ == '__main__':
-    st.title("Conversor CSV a XML")
-    archivo = st.file_uploader("Sube tu Excel")
-    if archivo:
-        json_download = main(archivo)
+        
 
-    st.download_button("Descargar JSON", json_download)
+if __name__ == '__main__':
+    st.title("Conversor Excel a JSON")
+
+    archivo = st.file_uploader("Sube tu Excel", type=["xlsx", "xls"])
+
+    if archivo:
+        try:
+            json_data = main(archivo)
+
+            json_str = json.dumps(
+                json_data,
+                indent=4,
+                ensure_ascii=False
+            )
+
+            st.download_button(
+                label="Descargar JSON",
+                data=json_str,
+                file_name="salida.json",
+                mime="application/json"
+            )
+
+        except Exception as e:
+            st.error(f"❌ No se pudo generar el archivo:\n{e}")
