@@ -37,8 +37,8 @@ class Datos():
         self.NUMERO_PERMISO_CRE_CLIENTE = None
         self.PRECIO_VENTA = None
         self.VOLUMEN_VENDIDO = None
-        self.ENTIDAD = None
-        self.MUNICIPIO = None
+        self.ENTIDAD = False
+        self.MUNICIPIO = False
         self.COSTO_FLETE = None
         self.PERMISO_TRANSPORTISTA = None
         self.VALUE_FLETE = None
@@ -148,7 +148,7 @@ class Datos():
         """
         dataframe = self.DATAFRAME
         dataframe[self.ATRIB_DIA_A_REPORTAR] = dataframe[self.ATRIB_DIA_A_REPORTAR].dt.normalize()
-        self.FECHAS_UNICAS = [e.strftime('%Y-%m-%d') for e in sorted(dataframe[self.ATRIB_DIA_A_REPORTAR].dropna().unique())]
+        self.FECHAS_UNICAS = [e.strftime('%Y-%m-%dT%H:%M:%S') for e in sorted(dataframe[self.ATRIB_DIA_A_REPORTAR].dropna().unique())]
         self.validar_FECHAS_UNICAS()
 
     def validar_FECHAS_UNICAS(self):
@@ -190,7 +190,7 @@ class Datos():
         """
         df = self.DATAFRAME.copy()
         numero = [str(e) for e in df['NumeroPermisoCREProveedor'].dropna().unique()]
-        self.NUMERO_PERMISO = "CNE/20004/COM/2015" # O la variable numero cuando se defina donde se obtiene el permiso.
+        self.NUMERO_PERMISO = "H/20914/COM/2018" # O la variable numero cuando se defina donde se obtiene el permiso.
         self.validar_NUMERO_PERMISO()
     
     def validar_NUMERO_PERMISO(self):
@@ -251,8 +251,8 @@ class Datos():
         self.NUMERO_PERMISO_CRE_CLIENTE = None if pandas.isna(fila[self.HEAD_NUMERO_PERMISO_CRE_CLIENTE]) else str(fila[self.HEAD_NUMERO_PERMISO_CRE_CLIENTE])
         self.PRECIO_VENTA = None if pandas.isna(fila[self.HEAD_PRECIO_VENTA]) else math.floor(fila[self.HEAD_PRECIO_VENTA]*100)/100
         self.VOLUMEN_VENDIDO = None if pandas.isna(fila[self.HEAD_VOLUMEN_VENDIDO]) else math.floor(fila[self.HEAD_VOLUMEN_VENDIDO]*100)/100
-        self.ENTIDAD = None if pandas.isna(fila[self.HEAD_ENTIDAD]) else str(fila[self.HEAD_ENTIDAD])
-        self.MUNICIPIO = None if pandas.isna(fila[self.HEAD_MUNICIPIO]) else str(fila[self.HEAD_MUNICIPIO])
+        self.ENTIDAD = False if pandas.isna(fila[self.HEAD_ENTIDAD]) else str(fila[self.HEAD_ENTIDAD])
+        self.MUNICIPIO = False if pandas.isna(fila[self.HEAD_MUNICIPIO]) else str(fila[self.HEAD_MUNICIPIO])
         self.PRECIO_DESCUENTO_INCLUIDO = None if pandas.isna(fila[self.HEAD_PRECIO_DESCUENTO_INCLUIDO]) else math.floor(fila[self.HEAD_PRECIO_DESCUENTO_INCLUIDO]*100)/100
         self.PERMISO_TRANSPORTISTA = None if pandas.isna(fila[self.HEAD_PERMISO_TRANSPORTISTA]) else str(fila[self.HEAD_PERMISO_TRANSPORTISTA])
         self.PRECIO_COMPRA = None if pandas.isna(fila[self.HEAD_PRECIO_COMPRA]) else math.floor(fila[self.HEAD_PRECIO_COMPRA]*100)/100
@@ -277,8 +277,7 @@ class Datos():
         
         if len(lista_diccionarios ) > 0:
             return lista_diccionarios
-        return None
-    
+        return None    
 
     def lista_compras_permisionario(self, dataframe: DataFrame) -> List:
         lista_diccionarios = []
@@ -365,18 +364,110 @@ class Datos():
                     }
                     lista_fechas.append(plantilla)
 
+
+# -------------------- TEST --------------------
+    def lista_ventas_permisionario_test(self, dataframe: DataFrame) -> Optional[List[Dict[str, Any]]]:
+        lista_diccionarios = []
+        for i, fila in dataframe.iterrows():
+            self.set_datos_fila(fila)
+
+            if str(fila[self.HEAD_TIPO_MOVIMIENTO]).lower() == "venta":
+                plantilla = {
+                    #self.ATRIB_FLETE_PERMISIONARIO_VENTA: None,
+                    self.ATRIB_NUMERO_PERMISO_CRE_CLIENTE: self.NUMERO_PERMISO_CRE_CLIENTE,
+                    self.ATRIB_PRECIO_VENTA: self.PRECIO_VENTA,
+                    self.ATRIB_VOLUMEN_VENDIDO: self.VOLUMEN_VENDIDO,
+                    #self.ATRIB_ENTIDAD: self.ENTIDAD,
+                    #self.ATRIB_MUNICIPIO: self.MUNICIPIO
+                }
+                lista_diccionarios.append(plantilla)
+        
+        if len(lista_diccionarios ) > 0:
+            return lista_diccionarios
+        return None
+    
+    def lista_compras_permisionario_test(self, dataframe: DataFrame) -> List:
+        lista_diccionarios = []
+        for i, fila in dataframe.iterrows():
+            self.set_datos_fila(fila)
+
+            if str(fila[self.HEAD_TIPO_MOVIMIENTO]).lower() == "compra":
+                plantilla = {
+                    #self.ATRIB_FLETE_PERMISIONARIO_COMPRA: {
+                    #  self.ATRIB_COSTO_FLETE: self.COSTO_FLETE,
+                    #  self.ATRIB_PERMISO_TRANSPORTISTA: self.PERMISO_TRANSPORTISTA,
+                    #  self.ATRIB_VALUE_FLETE: self.VALUE_FLETE
+                    #},
+                    #self.ATRIB_DESCUENTO_PERMISIONARIO_COMPRA: {
+                    #  self.ATRIB_PRECIO_DESCUENTO_INCLUIDO: self.PRECIO_DESCUENTO_INCLUIDO,
+                    #  self.ATRIB_OTRO_TIPO_DESCUENTO: self.OTRO_TIPO_DESCUENTO,
+                    #  self.ATRIB_TIPO_DESCUENTO_ID: self.TIPO_DESCUENTO_ID,
+                    #  self.ATRIB_VALUE_DESCUENTO: self.VALUE_DESCUENTO
+                    #},
+                    self.ATRIB_PRECIO_COMPRA: self.PRECIO_COMPRA,
+                    self.ATRIB_VOLUMEN_COMPRADO: self.VOLUMEN_COMPRADO,
+                    self.ATRIB_NUMERO_PERMISO_CRE_PROVEEDOR: self.NUMERO_PERMISO_CRE_PROVEEDOR
+                }
+                lista_diccionarios.append(plantilla)
+        
+        if len(lista_diccionarios ) > 0:
+            return lista_diccionarios
+        return None
+
+    def json_salida_test(self):
+        lista_fechas = self.JSON_INICIAL[self.ATRIB_PERMISO][self.ATRIB_FECHA]
+        for fecha in self.FECHAS_UNICAS:
+            for conjunto in self.CONJUNTOS_PRODUCTOS:
+                df = self.filtrar_dataframe(fecha, conjunto[0], conjunto[1])
+                if not df.empty:
+                    #print(pandas.DataFrame(df).to_string())
+                    plantilla = {
+                        self.ATRIB_PRODUCTO: [
+                            {
+                                #self.ATRIB_INVENTARIO: None,
+                                self.ATRIB_VENTAS_NACIONAL: [
+                                    {
+                                        #self.ATRIB_USUARIO_FINAL: [] or None,
+                                        self.ATRIB_PERMISIONARIO_CRE_CLIENTE: self.lista_ventas_permisionario_test(df)
+                                    }
+                                ],
+                                #self.ATRIB_EXPORTACION: [] or None,
+                                self.ATRIB_COMPRAS_NACIONAL: [
+                                    {
+                                        #self.ATRIB_REFINERIA: None,
+                                        self.ATRIB_PERMISIONARIO_CRE_PROVEEDOR: self.lista_compras_permisionario(df)
+                                    }
+                                ],
+                                #self.ATRIB_IMPORTACION: [] or None,
+                                self.ATRIB_PRODUCTO_ID: conjunto[0],
+                                self.ATRIB_SUBPRODUCTO_ID: conjunto[1]
+
+                            }
+                        ],
+                        self.ATRIB_DIA_A_REPORTAR: fecha
+                    }
+                    lista_fechas.append(plantilla)
+
+# -------------------- TEST END--------------------
+
     def save_json(self) -> None:
             with open(r"storage\reports\datos_cre.json", "w", encoding="utf-8") as f:
                 json.dump(self.JSON_INICIAL, f, indent=4, ensure_ascii=False)
-            print("Guardado.")
         
 
-def main(dataframe: DataFrame):
+def main(dataframe: DataFrame, estado: bool = False):
 
     datos = Datos()
     datos.crear_json(dataframe)
-    datos.json_salida()
+
+    if not estado:
+        datos.json_salida()
+    else:
+        datos.json_salida_test()
+        
+    print("[INFO] - Json definitivo creado.")
     datos.save_json()
+    print("[INFO] - Json definitivo guardado.")
     if datos.JSON_INICIAL is None:
         raise RuntimeError("No se pudo generar el JSON")
     return datos.JSON_INICIAL
@@ -386,11 +477,13 @@ def main(dataframe: DataFrame):
 if __name__ == '__main__':
     st.title("Conversor Excel a JSON")
 
+    estado = st.checkbox("Modo test.")
+    st.write(">>", estado)
     archivo = st.file_uploader("Sube tu Excel", type=["xlsx", "xls"])
 
     if archivo:
         try:
-            json_data = main(archivo)
+            json_data = main(archivo, estado)
 
             json_str = json.dumps(
                 json_data,
